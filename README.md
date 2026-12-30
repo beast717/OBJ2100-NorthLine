@@ -1,53 +1,37 @@
-# OBJ2100 – NorthLine Services Support System
+# NorthLine
 
-Hjemmeeksamen OBJ2100 – Objektorientert programmering 2  
-Innleveringsfrist: 21.05.2026 kl. 12:00
+Et lite supportsystem i Java, laget som gruppeoppgave i Objektorientert programmering 2 ved USN våren 2026.
 
-## Systemoversikt
+En registrator melder inn saker. Supportagenter henter dem én og én og markerer dem som fullført. Alt går gjennom en server over TCP, og flere klienter kan være koblet til samtidig.
 
-Sentralisert klient-server-system for håndtering av støttehenvendelser (tickets).
+## Slik henger det sammen
 
-### Roller
-- **Registrator** – registrerer og kansellerer henvendelser
-- **Supportagent** – henter og fullfører henvendelser
+- Klient og server sender Java-objekter til hverandre (`RequestMessage` og `ResponseMessage`).
+- Serveren starter en egen tråd for hver tilkobling.
+- `TicketStore` er synkronisert, så to agenter ikke kan få samme sak.
+- `Ticket` passer selv på hvilke statuser som er lov: `PENDING` → `ASSIGNED` → `COMPLETED`, eller `PENDING` → `CANCELLED`.
+- Hendelser logges til `logs/server.log`.
 
-### Teknisk stack
-- Java (TCP-sockets, ObjectInputStream/ObjectOutputStream)
-- Flertrådede klienttilkoblinger
-- Synkronisert delt tilstand
+Sakene ligger bare i minnet og forsvinner når serveren stopper.
 
-## Prosjektstruktur
+## Kjøre det
 
-```
-src/
-├── protocol/     # Delte meldingsklasser (Request, Response, enums)
-├── server/       # Server, ClientHandler, TicketStore, Logger
-└── client/       # RegistrarClient, AgentClient
-```
-
-## Branch-strategi
-
-| Branch | Formål |
-|--------|--------|
-| `main` | Stabil, kompilerbar kode – kun merge fra `dev` via PR |
-| `dev` | Integrasjonsbranch – alle features merges hit |
-| `feature/protocol` | Protokollklasser og meldingsobjekter |
-| `feature/server` | Server og synkroniseringslogikk |
-| `feature/client` | Registrar- og agentklienter |
-| `feature/logging` | Logger og loggingsmekanisme |
-
-## Kjøring
+Krever Java 14 eller nyere. Kommandoene er for macOS, Linux eller Git Bash.
 
 ```bash
-# Kompiler
-javac -d out src/**/*.java
-
-# Start server
-java -cp out server.Server
-
-# Start registratorklient
-java -cp out client.RegistrarClient
-
-# Start agentklient
-java -cp out client.AgentClient
+javac -d out $(find src -name "*.java")
 ```
+
+Start hver av disse i sitt eget terminalvindu, med serveren først:
+
+```bash
+java -cp out server.Server
+java -cp out client.RegisterClient reg-1
+java -cp out client.AgentClient agent-1
+```
+
+Serveren bruker port 5000 og skriver ingenting når den starter.
+
+## Hvem gjorde hva
+
+Jeg (Ahmed) laget meldingsklassene i `protocol/`, inkludert `Ticket` og statusreglene, og `Server`. Resten av serveren, loggingen og klientene er laget sammen med de andre på gruppa. Navnene står øverst i hver fil.
